@@ -17,3 +17,27 @@ Spisak mesta gde se kod ponaša drugačije od specifikacije (`SPECIFIKACIJA-TEST
 - **Očekivano:** pretraga događaja po nazivu `"%"` vraća samo događaje čiji naziv sadrži znak `%` ("Popust 100% rasprodato"), a ne i "Koncert bez popusta".
 - **Stvarno:** `Sql.Tekst()` udvaja samo apostrof, pa kriterijum `%` postaje `LIKE '%%%'` i vraća sve događaje. Isto važi za `_` (bilo koji znak) i `[` (skup znakova). Ovo je ograničenje, ne greška u bezbednosti: korisnik ne može da izađe iz literala, ali ne može ni da traži doslovne znake `%`, `_` i `[`.
 - **Rešava se u:** Faza 6.1 (izbegavanje džoker znakova u LIKE)
+
+## Server ne vezuje konekciju za prijavljenog brokera
+
+- **SO / klasa:** ClientHandler (`Server/ClientHandler.cs`, `ProcessRequest`, grana `Operacija.PrijaviBroker`); posledica se vidi u `PromeniListingSO.ProveriPoreklo` (`SistemskeOperacije/ListingSO/PromeniListingSO.cs`, provera „Broker listinga se ne može promeniti.“)
+- **Test:** bez testa (zapažanje)
+- **Očekivano:** —
+- **Stvarno:** rezultat `PrijaviBroker` se samo vraća klijentu; `ClientHandler` ga ne čuva i ne proverava da li je konekcija prijavljena. Svaka sledeća operacija veruje brokeru iz poslatog objekta: `KreirajListing` upisuje poslatog brokera, a `PromeniListing` poredi sačuvanog brokera sa poslatim, ne sa prijavljenim. Klijent koji pošalje tuđeg brokera može da kreira ili menja listinge u njegovo ime, a operacije rade i bez prijave.
+- **Rešava se u:** nije planirano
+
+## PromeniKarta upisuje status karte kakav je poslat
+
+- **SO / klasa:** PromeniKartaSO (`SistemskeOperacije/KartaSO/PromeniKartaSO.cs`, `ExecuteConcreteOperation`)
+- **Test:** bez testa (zapažanje)
+- **Očekivano:** —
+- **Stvarno:** listing karte se uzima iz baze (`ka.Listing = sacuvana.Listing`), ali se `Status` upisuje onakav kakav je poslat. Nema provere usklađenosti sa listingom: slobodna karta može dobiti status `plasirana` ili `prodata`, a karta na objavljenom listingu status `u_inventaru`. Usklađenost postoji samo dok je čuvaju `KreirajListingSO` i `PromeniListingSO`.
+- **Rešava se u:** nije planirano
+
+## Server ne proverava kriterijum pretrage listinga
+
+- **SO / klasa:** VratiListuListingSO (`SistemskeOperacije/ListingSO/VratiListuListingSO.cs`, `Validate`); `PravilaListing.ProveriKriterijum` poziva samo `ListingGuiController` (`Klijent/GuiControllers/ListingGuiController.cs`, pretraga listinga)
+- **Test:** bez testa (zapažanje)
+- **Očekivano:** —
+- **Stvarno:** `Validate()` odbija samo prazan kriterijum. Opsezi cene (negativna cena, više od dve decimale, cena od veća od cene do) i datuma objave (datum od posle datuma do) proveravaju se samo na klijentu. Server takav kriterijum prihvata bez greške: `Listing.SearchCondition` negativnu cenu prećutno izostavlja (uslov se dodaje samo za vrednost > 0), a obrnut opseg cene ili datuma daje praznu listu.
+- **Rešava se u:** nije planirano
