@@ -9,10 +9,24 @@ namespace DatabaseBroker
 {
     public static class DBConfig
     {
+        private static string fileName = "appsettings.json";
+
+        public static string FileName
+        {
+            get => fileName;
+            set
+            {
+                if (cs.IsValueCreated)
+                    throw new InvalidOperationException("Konekcioni string je već učitan, pa se fajl podešavanja više ne može promeniti.");
+
+                fileName = value;
+            }
+        }
+
         private static readonly Lazy<string> cs = new(() =>
             new ConfigurationBuilder()
                 .SetBasePath(AppContext.BaseDirectory)
-                .AddJsonFile("appsettings.json", optional: false)
+                .AddJsonFile(FileName, optional: false)
                 .Build()
                 .GetConnectionString("SeminarskiSoftveri")
             ?? throw new InvalidOperationException("Nedostaje konekcioni string 'SeminarskiSoftveri'."));

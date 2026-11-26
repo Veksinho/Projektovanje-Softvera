@@ -31,6 +31,7 @@
             btnStart = new Button();
             btnStop = new Button();
             txtStatus = new TextBox();
+            lblSettings = new Label();
             SuspendLayout();
             // 
             // btnStart
@@ -64,11 +65,21 @@
             txtStatus.TabIndex = 3;
             txtStatus.TextAlign = HorizontalAlignment.Center;
             // 
+            // lblSettings
+            // 
+            lblSettings.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            lblSettings.Location = new Point(12, 12);
+            lblSettings.Name = "lblSettings";
+            lblSettings.Size = new Size(437, 25);
+            lblSettings.TabIndex = 4;
+            lblSettings.TextAlign = ContentAlignment.MiddleCenter;
+            // 
             // FrmServer
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(461, 241);
+            Controls.Add(lblSettings);
             Controls.Add(txtStatus);
             Controls.Add(btnStop);
             Controls.Add(btnStart);
@@ -84,5 +95,6 @@
         private Button btnStart;
         private Button btnStop;
         private TextBox txtStatus;
+        private Label lblSettings;
     }
 }

@@ -9,11 +9,25 @@ namespace SistemskeOperacije.Bezbednost
         private const int MinWorkFactor = 4;
         private const int MaxWorkFactor = 31;
 
+        private static string fileName = "appsettings.json";
+
+        public static string FileName
+        {
+            get => fileName;
+            set
+            {
+                if (workFactor.IsValueCreated)
+                    throw new InvalidOperationException($"Podešavanje '{Key}' je već učitano, pa se fajl podešavanja više ne može promeniti.");
+
+                fileName = value;
+            }
+        }
+
         private static readonly Lazy<int> workFactor = new(() =>
         {
             string? value = new ConfigurationBuilder()
                 .SetBasePath(AppContext.BaseDirectory)
-                .AddJsonFile("appsettings.json", optional: false)
+                .AddJsonFile(FileName, optional: false)
                 .Build()[Key];
 
             if (string.IsNullOrWhiteSpace(value))

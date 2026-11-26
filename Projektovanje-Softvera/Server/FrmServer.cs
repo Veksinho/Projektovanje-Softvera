@@ -1,26 +1,44 @@
-namespace Server
+﻿namespace Server
 {
     public partial class FrmServer : Form
     {
-        private Server server;
+        private readonly string profileName;
+        private readonly string settingsFile;
 
-        public FrmServer()
+        private Server? server;
+
+        public FrmServer(string profileName, string settingsFile, bool autoStart)
         {
             InitializeComponent();
+            this.profileName = profileName;
+            this.settingsFile = settingsFile;
             btnStop.Enabled = false;
+            Text = $"Server ({profileName})";
+            lblSettings.Text = $"Profil: {profileName}";
+
+            if (autoStart)
+            {
+                Shown += (_, _) => StartServer();
+            }
         }
 
         private void btnStart_Click(object sender, EventArgs e)
         {
+            StartServer();
+        }
+
+        private void StartServer()
+        {
             try
             {
-                server = new Server();
+                server = new Server(settingsFile);
                 server.Start();
+                lblSettings.Text = $"Profil: {profileName}   Adresa: {server.IpAddress}:{server.Port}   Backlog: {server.Backlog}";
                 UpdateControls();
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Gre�ka pri pokretanju servera: {ex.Message}",
+                MessageBox.Show($"Greška pri pokretanju servera: {ex.Message}",
                     "Greska", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
@@ -29,7 +47,7 @@ namespace Server
         {
             try
             {
-                server.Stop();
+                server?.Stop();
                 UpdateControls();
             }
             catch (Exception ex)
@@ -41,9 +59,10 @@ namespace Server
 
         private void UpdateControls()
         {
-            btnStart.Enabled = !server.IsRunning;
-            btnStop.Enabled = server.IsRunning;
-            txtStatus.Text = server.IsRunning ? "Server je pokrenut." : "Server je zaustavljen.";
+            bool running = server?.IsRunning == true;
+            btnStart.Enabled = !running;
+            btnStop.Enabled = running;
+            txtStatus.Text = running ? "Server je pokrenut." : "Server je zaustavljen.";
         }
 
         private void FrmServer_FormClosing(object sender, FormClosingEventArgs e)

@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Microsoft.Extensions.Configuration;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -11,11 +12,6 @@ namespace Server
 {
     public class Server
     {
-        private const string IpAddress = "127.0.0.1";
-        private const int Port = 9999;
-
-        private const int Backlog = 5;
-
         private Socket serverSocket;
 
         private volatile bool isRunning;
@@ -24,8 +20,21 @@ namespace Server
 
         public bool IsRunning => isRunning;
 
-        public Server()
+        public IPAddress IpAddress { get; }
+        public int Port { get; }
+
+        public int Backlog { get; }
+
+        public Server(string settingsFile)
         {
+            IConfiguration settings = new ConfigurationBuilder()
+                .SetBasePath(AppContext.BaseDirectory)
+                .AddJsonFile(settingsFile, optional: false)
+                .Build();
+            IpAddress = IPAddress.Parse(settings["Server:IpAdresa"]!);
+            Port = int.Parse(settings["Server:Port"]!);
+            Backlog = int.Parse(settings["Server:Backlog"]!);
+
             serverSocket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
         }
 
@@ -36,7 +45,7 @@ namespace Server
                 return;
             }
 
-            serverSocket.Bind(new IPEndPoint(IPAddress.Parse(IpAddress), Port));
+            serverSocket.Bind(new IPEndPoint(IpAddress, Port));
             serverSocket.Listen(Backlog);
 
             isRunning = true;

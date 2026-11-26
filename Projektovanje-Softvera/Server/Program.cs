@@ -1,17 +1,32 @@
+using DatabaseBroker;
+using SistemskeOperacije.Bezbednost;
+
 namespace Server
 {
     internal static class Program
     {
-        /// <summary>
-        ///  The main entry point for the application.
-        /// </summary>
+        private static readonly string[] AllowedArguments = { "--stres", "--start" };
+
         [STAThread]
-        static void Main()
+        static void Main(string[] args)
         {
-            // To customize application configuration such as set high DPI settings or default font,
-            // see https://aka.ms/applicationconfiguration.
             ApplicationConfiguration.Initialize();
-            Application.Run(new FrmServer());
+
+            if (args.Any(arg => !AllowedArguments.Contains(arg, StringComparer.OrdinalIgnoreCase)))
+            {
+                MessageBox.Show("Nepoznati argumenti, server nije pokrenut.",
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            bool stress = args.Contains("--stres", StringComparer.OrdinalIgnoreCase);
+            bool autoStart = args.Contains("--start", StringComparer.OrdinalIgnoreCase);
+            string settingsFile = stress ? "appsettings.Stres.json" : "appsettings.json";
+
+            DBConfig.FileName = settingsFile;
+            PasswordHashingConfig.FileName = settingsFile;
+
+            Application.Run(new FrmServer(stress ? "Stres" : "razvoj", settingsFile, autoStart));
         }
     }
 }
