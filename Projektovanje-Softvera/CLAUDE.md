@@ -12,7 +12,7 @@
 
 ## Stres testiranje
 - Sistem koji se meri su Server, SistemskeOperacije, DBBroker i Common. U Fazi 4 menjaju se samo koliko je neophodno (konfiguracija, pokretanje, instrumentacija), bez izmene ponašanja sistemskih operacija i bez izmene formata poruka (Zahtev, Odgovor, JsonNetworkSerializer.Options).
-- Parametrizacija upita i dalje dolazi tek u fazi 6.1. Izuzetak su alati koji nisu deo sistema koji se meri (GeneratorPodataka, skripte u stres/): oni smeju da koriste SqlParameter i SqlBulkCopy.
+- Parametrizacija upita i dalje dolazi tek u fazi 6.1. Izuzetak su alati koji nisu deo sistema koji se meri (GeneratorPodataka, SQL skripte u ../db/stres/, PowerShell skripte u stres/): oni smeju da koriste SqlParameter i SqlBulkCopy.
 - LoadTester referencira samo Common.
 - Backlog servera ostaje 5 dok se izričito ne promeni u Fazi 6.
 - Stres baza je Seminarski-Softveri_Stres na instanci THINKVEKS\STRES (SQL Server Developer). Integracioni testovi i dalje rade samo nad Seminarski-Softveri_Test na LocalDB.

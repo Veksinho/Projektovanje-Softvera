@@ -26,7 +26,7 @@ Faza isporučuje:
 
 - projekte `GeneratorPodataka` i `LoadTester`;
 - konfiguraciju servera po profilu, pokretanje sa `--start` i instrumentaciju;
-- SQL i PowerShell skripte u folderu `stres/`;
+- SQL skripte u folderu `../db/stres/` (opis i redosled u `../db/stres/README.md`) i PowerShell skripte u folderu `stres/`;
 - `docs/SPECIFIKACIJA-STRES-TESTA.md` i `docs/STRES-TEST-INFRASTRUKTURA.md`.
 
 ## 2. Scenariji
