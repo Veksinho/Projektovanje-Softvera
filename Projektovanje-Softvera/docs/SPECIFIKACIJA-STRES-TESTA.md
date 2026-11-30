@@ -14,7 +14,7 @@ Faza 4 isporučuje sve što je potrebno da se svih 7 scenarija ponovljivo pokren
 | Pauza između akcija | 1–3 s gde se simulira stvaran rad (scenariji 1, 2, 3, 7); bez pauze gde se meri čisto trajanje operacije (4, 5); 0–200 ms za konkurentne izmene (6). |
 | Scenariji | Svih 7 se implementira u Fazi 4, a Faza 5 ih samo pokreće. |
 | Backlog servera | Postaje podesiv, a vrednost ostaje 5 do eventualne optimizacije u Fazi 6. |
-| Test podaci | `GeneratorPodataka` sa Bogus-om, fiksno seme, baze od 1k, 10k, 50k i 200k karata. |
+| Test podaci | `GeneratorPodataka` sa Bogus-om, fiksni seed, baze od 1k, 10k, 50k i 200k karata. |
 | Podrazumevana veličina | 50k karata za sve scenarije osim skaliranja podataka. |
 | Rezultati | Na B: NBomber izveštaji, CSV po zahtevu, opterećenje procesora. Na A: instrumentacija servera, `dotnet-counters`, SQL brojači, Query Store. |
 | Ponavljanja | Svaki test 3 puta, prijavljuje se medijana; dugotrajan rad jednom. |

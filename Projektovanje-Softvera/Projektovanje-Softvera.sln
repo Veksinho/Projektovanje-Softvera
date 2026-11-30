@@ -19,6 +19,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Common.Tests", "Common.Test
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MigracijaSifara", "MigracijaSifara\MigracijaSifara.csproj", "{33A18F99-AFDF-4F57-909E-807BD2B7F000}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GeneratorPodataka", "GeneratorPodataka\GeneratorPodataka.csproj", "{1B79A446-A43A-4F0A-9DD2-FC0929B3EC0E}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -125,6 +127,18 @@ Global
 		{33A18F99-AFDF-4F57-909E-807BD2B7F000}.Release|x64.Build.0 = Release|Any CPU
 		{33A18F99-AFDF-4F57-909E-807BD2B7F000}.Release|x86.ActiveCfg = Release|Any CPU
 		{33A18F99-AFDF-4F57-909E-807BD2B7F000}.Release|x86.Build.0 = Release|Any CPU
+		{1B79A446-A43A-4F0A-9DD2-FC0929B3EC0E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1B79A446-A43A-4F0A-9DD2-FC0929B3EC0E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1B79A446-A43A-4F0A-9DD2-FC0929B3EC0E}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{1B79A446-A43A-4F0A-9DD2-FC0929B3EC0E}.Debug|x64.Build.0 = Debug|Any CPU
+		{1B79A446-A43A-4F0A-9DD2-FC0929B3EC0E}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{1B79A446-A43A-4F0A-9DD2-FC0929B3EC0E}.Debug|x86.Build.0 = Debug|Any CPU
+		{1B79A446-A43A-4F0A-9DD2-FC0929B3EC0E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1B79A446-A43A-4F0A-9DD2-FC0929B3EC0E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1B79A446-A43A-4F0A-9DD2-FC0929B3EC0E}.Release|x64.ActiveCfg = Release|Any CPU
+		{1B79A446-A43A-4F0A-9DD2-FC0929B3EC0E}.Release|x64.Build.0 = Release|Any CPU
+		{1B79A446-A43A-4F0A-9DD2-FC0929B3EC0E}.Release|x86.ActiveCfg = Release|Any CPU
+		{1B79A446-A43A-4F0A-9DD2-FC0929B3EC0E}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -21,7 +21,7 @@ Sve skripte smeju da se pokreću više puta. Sačuvane su kao UTF-8 sa BOM-om, p
 Jednom, pri postavljanju računara A:
 
 1. `CreateStressDatabase.sql`
-2. `GeneratorPodataka` puni bazu za jednu veličinu.
+2. `GeneratorPodataka` puni bazu za jednu veličinu i piše manifest u `Projektovanje-Softvera/stres/manifest/` (pokretanje, odnosi i format manifesta: `Projektovanje-Softvera/GeneratorPodataka/README.md`). Odmah posle generisanja `IntegrityCheck.sql` ne nalazi prekršaje.
 3. `CreateBackup.sql` sa tom veličinom. Koraci 2 i 3 se ponavljaju za 1k, 10k, 50k i 200k.
 
 Pri svakom merenju (jedno pokretanje scenarija):
