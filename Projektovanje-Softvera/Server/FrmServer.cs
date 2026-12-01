@@ -49,11 +49,21 @@
             {
                 server?.Stop();
                 UpdateControls();
+                ShowInstrumentationFailure();
             }
             catch (Exception ex)
             {
                 MessageBox.Show($"Server nije uspeo da se zaustavi: {ex.Message}",
                     "Greska", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void ShowInstrumentationFailure()
+        {
+            if (server?.InstrumentationFailure is Exception failure)
+            {
+                MessageBox.Show($"Merenja nisu potpuna, upis je prekinut: {failure.Message}",
+                    "Upozorenje", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 

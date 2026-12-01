@@ -41,3 +41,11 @@ Spisak mesta gde se kod ponaša drugačije od specifikacije (`SPECIFIKACIJA-TEST
 - **Očekivano:** —
 - **Stvarno:** `Validate()` odbija samo prazan kriterijum. Opsezi cene (negativna cena, više od dve decimale, cena od veća od cene do) i datuma objave (datum od posle datuma do) proveravaju se samo na klijentu. Server takav kriterijum prihvata bez greške: `Listing.SearchCondition` negativnu cenu prećutno izostavlja (uslov se dodaje samo za vrednost > 0), a obrnut opseg cene ili datuma daje praznu listu.
 - **Rešava se u:** nije planirano
+
+## Zaustavljanje servera usred zahteva ruši proces
+
+- **SO / klasa:** ClientHandler (`Server/ClientHandler.cs`, `Handle`, `Stop`); poziva ga `Server.Stop`
+- **Test:** bez testa (zapažanje; ponovljeno ručno: 4 klijenta bez pauze, pa dugme Zaustavi)
+- **Očekivano:** —
+- **Stvarno:** `Server.Stop` zatvara serializer svakog klijenta dok njegova nit možda još obrađuje zahtev. Kad ta nit zatim pošalje odgovor, `StreamWriter` baca `ObjectDisposedException`. `Handle` hvata samo `SocketException` i `IOException`, pa izuzetak ostaje neobrađen i proces pada. Sistemska operacija je tada možda već izvršena, a klijent ne dobija odgovor. Kad nijedan zahtev nije u obradi, zaustavljanje radi ispravno. Greška je postojala i pre instrumentacije; CSV fajlovi se i pri ovom padu upišu do kraja, osim zahteva koji su tada u obradi.
+- **Rešava se u:** nije planirano

@@ -18,12 +18,20 @@ namespace Server
 
         private readonly List<ClientHandler> clients = new List<ClientHandler>();
 
+        private readonly InstrumentationConfig instrumentationConfig;
+
+        private ServerInstrumentation? instrumentation;
+
+        private int lastClientId;
+
         public bool IsRunning => isRunning;
 
         public IPAddress IpAddress { get; }
         public int Port { get; }
 
         public int Backlog { get; }
+
+        public Exception? InstrumentationFailure => instrumentation?.Failure;
 
         public Server(string settingsFile)
         {
@@ -34,6 +42,7 @@ namespace Server
             IpAddress = IPAddress.Parse(settings["Server:IpAdresa"]!);
             Port = int.Parse(settings["Server:Port"]!);
             Backlog = int.Parse(settings["Server:Backlog"]!);
+            instrumentationConfig = InstrumentationConfig.Read(settings);
 
             serverSocket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
         }
@@ -48,6 +57,8 @@ namespace Server
             serverSocket.Bind(new IPEndPoint(IpAddress, Port));
             serverSocket.Listen(Backlog);
 
+            StartInstrumentation();
+
             isRunning = true;
 
             Thread acceptClientsThread = new Thread(AcceptClient)
@@ -55,6 +66,32 @@ namespace Server
                 IsBackground = true
             };
             acceptClientsThread.Start();
+        }
+
+        private void StartInstrumentation()
+        {
+            if (!instrumentationConfig.Enabled)
+            {
+                return;
+            }
+
+            try
+            {
+                instrumentation = new ServerInstrumentation(instrumentationConfig.Folder, GetClientCount);
+            }
+            catch
+            {
+                serverSocket.Close();
+                throw;
+            }
+        }
+
+        private int GetClientCount()
+        {
+            lock (clients)
+            {
+                return clients.Count;
+            }
         }
 
         public void Stop()
@@ -77,6 +114,8 @@ namespace Server
             }
 
             serverSocket?.Close();
+
+            instrumentation?.Stop();
         }
 
         private void AcceptClient()
@@ -87,7 +126,7 @@ namespace Server
                 {
                     Socket clientSocket = serverSocket!.Accept();
 
-                    ClientHandler client = new ClientHandler(clientSocket);
+                    ClientHandler client = new ClientHandler(clientSocket, ++lastClientId, instrumentation);
                     client.Disconnected += OnClientDisconnected;
 
                     lock (clients)

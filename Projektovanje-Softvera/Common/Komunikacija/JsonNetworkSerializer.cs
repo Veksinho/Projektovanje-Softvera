@@ -35,11 +35,25 @@ namespace Common.Komunikacija
 
         public void Send(object poruka)
         {
-            string json = JsonSerializer.Serialize(poruka, poruka.GetType(), Options);
+            SendLine(Serialize(poruka));
+        }
+
+        public string Serialize(object poruka)
+        {
+            return JsonSerializer.Serialize(poruka, poruka.GetType(), Options);
+        }
+
+        public void SendLine(string json)
+        {
             writer.WriteLine(json);
         }
 
         public T Receive<T>()
+        {
+            return Deserialize<T>(ReceiveLine());
+        }
+
+        public string ReceiveLine()
         {
             string? json = reader.ReadLine();
 
@@ -48,6 +62,11 @@ namespace Common.Komunikacija
                 throw new IOException("Veza je prekinuta.");
             }
 
+            return json;
+        }
+
+        public T Deserialize<T>(string json)
+        {
             T? poruka = JsonSerializer.Deserialize<T>(json, Options);
 
             if (poruka == null)

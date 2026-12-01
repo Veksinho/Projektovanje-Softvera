@@ -14,6 +14,8 @@
 - Sistem koji se meri su Server, SistemskeOperacije, DBBroker i Common. U Fazi 4 menjaju se samo koliko je neophodno (konfiguracija, pokretanje, instrumentacija), bez izmene ponašanja sistemskih operacija i bez izmene formata poruka (Zahtev, Odgovor, JsonNetworkSerializer.Options).
 - Parametrizacija upita i dalje dolazi tek u fazi 6.1. Izuzetak su alati koji nisu deo sistema koji se meri (GeneratorPodataka, SQL skripte u ../db/stres/, PowerShell skripte u stres/): oni smeju da koriste SqlParameter i SqlBulkCopy.
 - GeneratorPodataka nije deo sistema koji se meri i koristi engleske nazive klasa, metoda i svojstava (izuzetak od pravila o srpskim imenima); poruke na konzoli i README ostaju na srpskom. Domenske klase i Pravila* iz Common koristi pod njihovim imenima. Tekstualni podaci su iz Bogus-a (lokal en), bez srpskih rečnika. Radi samo nad bazom Seminarski-Softveri_Stres. Opis i odluke: GeneratorPodataka/README.md.
+- Novi kod Faze 4 ima engleska imena (fajlovi, klase, metode, promenljive, testovi), uključujući podešavanja u appsettings, nazive izlaznih fajlova i CSV kolone; poruke i dokumentacija ostaju na srpskom. Postojeći kod se ne preimenuje.
+- Instrumentacija servera: docs/STRES-TEST-INFRASTRUKTURA.md. Akumulator je u DBBroker/Instrumentation, a Common od njega ne zavisi.
 - LoadTester referencira samo Common.
 - Backlog servera ostaje 5 dok se izričito ne promeni u Fazi 6.
 - Stres baza je Seminarski-Softveri_Stres na instanci THINKVEKS\STRES (SQL Server Developer). Integracioni testovi i dalje rade samo nad Seminarski-Softveri_Test na LocalDB.

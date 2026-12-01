@@ -1,5 +1,6 @@
 ﻿using Common.Validacija;
 using DatabaseBroker;
+using DatabaseBroker.Instrumentation;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -21,6 +22,8 @@ namespace SistemskeOperacije
 
         public void ExecuteTemplate()
         {
+            using var timer = RequestTiming.Measure(RequestPhase.SystemOperation);
+
             try
             {
                 dbBroker.OpenConnection();

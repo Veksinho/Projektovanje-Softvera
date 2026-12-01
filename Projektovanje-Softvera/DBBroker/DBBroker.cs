@@ -1,4 +1,5 @@
 ﻿using Common.Domen;
+using DatabaseBroker.Instrumentation;
 using Microsoft.Data.SqlClient;
 using System.Data.Common;
 
@@ -19,6 +20,7 @@ namespace DatabaseBroker
 
         public void Commit()
         {
+            using var timer = RequestTiming.Measure(RequestPhase.Commit);
             connection.Commit();
         }
 
@@ -34,6 +36,7 @@ namespace DatabaseBroker
 
         public void OpenConnection()
         {
+            using var timer = RequestTiming.Measure(RequestPhase.ConnectionOpen);
             connection.OpenConnection();
         }
 
@@ -41,6 +44,7 @@ namespace DatabaseBroker
         {
             using var command = connection.CreateCommand();
             command.CommandText = $"SELECT {e.SelectColumns} FROM {e.TableName} {e.Join}";
+            using var timer = RequestTiming.Measure(RequestPhase.Database);
             using var reader = command.ExecuteReader();
 
             return e.GetReaderList(reader);
@@ -50,6 +54,7 @@ namespace DatabaseBroker
         {
             using var command = connection.CreateCommand();
             command.CommandText = $"SELECT {e.SelectColumns} FROM {e.TableName} {e.Join} WHERE {uslov}";
+            using var timer = RequestTiming.Measure(RequestPhase.Database);
             using var reader = command.ExecuteReader();
 
             return e.GetReaderList(reader);
@@ -59,6 +64,7 @@ namespace DatabaseBroker
         {
             using var command = connection.CreateCommand();
             command.CommandText = $"SELECT {e.SelectColumns} FROM {e.TableName} {e.Join} WHERE {e.PrimaryKeyCondition}";
+            using var timer = RequestTiming.Measure(RequestPhase.Database);
             using var reader = command.ExecuteReader();
             var lista = e.GetReaderList(reader);
 
@@ -73,6 +79,7 @@ namespace DatabaseBroker
             command.CommandText = $"INSERT INTO {tableName} ({e.InsertColumns}) VALUES ({e.InsertValues}); " +
                 "SELECT CAST(SCOPE_IDENTITY() AS int);";
 
+            using var timer = RequestTiming.Measure(RequestPhase.Database);
             object id = command.ExecuteScalar();
             e.SetId(id);
         }
@@ -82,6 +89,7 @@ namespace DatabaseBroker
             using var command = connection.CreateCommand();
             command.CommandText = $"UPDATE {e.TableName.Split(" ")[1]} SET {e.UpdateValues} FROM {e.TableName} WHERE {e.PrimaryKeyCondition}";
 
+            using var timer = RequestTiming.Measure(RequestPhase.Database);
             command.ExecuteNonQuery();
         }
 
@@ -90,6 +98,7 @@ namespace DatabaseBroker
             using var command = connection.CreateCommand();
             command.CommandText = $"DELETE {e.TableName.Split(" ")[1]} FROM {e.TableName} WHERE {e.PrimaryKeyCondition}";
 
+            using var timer = RequestTiming.Measure(RequestPhase.Database);
             command.ExecuteNonQuery();
         }
 
@@ -100,6 +109,7 @@ namespace DatabaseBroker
                 $"INSERT INTO {s.SubtypeTableName} ({s.SubtypeInsertColumns}) " +
                 $"VALUES ({s.SubtypeInsertValues})";
 
+            using var timer = RequestTiming.Measure(RequestPhase.Database);
             command.ExecuteNonQuery();
         }
 
@@ -110,6 +120,7 @@ namespace DatabaseBroker
                 $"UPDATE {s.SubtypeTableName} SET {s.SubtypeUpdateValues} " +
                 $"WHERE {s.SubtypePrimaryKeyCondition}";
 
+            using var timer = RequestTiming.Measure(RequestPhase.Database);
             command.ExecuteNonQuery();
         }
 
@@ -119,6 +130,7 @@ namespace DatabaseBroker
             command.CommandText =
                 $"DELETE FROM {s.SubtypeTableName} WHERE {s.SubtypePrimaryKeyCondition}";
 
+            using var timer = RequestTiming.Measure(RequestPhase.Database);
             command.ExecuteNonQuery();
         }
     }
