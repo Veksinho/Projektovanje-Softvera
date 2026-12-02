@@ -72,7 +72,7 @@ Odnos ostaje kao u prvobitnom planu: 60% pretraga, 25% detalja, 15% izmena. Udel
 | 6 | Konkurentne izmene (`konkurentno`) | 20 klijenata, 2 min, samo nad spornom grupom (5 listinga, 40 karata) | 0–200 ms | 50k | ispravnost podataka, uspešne i odbijene izmene | polazno i završno merenje |
 | 7 | Dugotrajan rad (`dugotrajno`) | 25 klijenata, 2 h (podešivo), plus 30 s zagrevanja | 1–3 s | 50k | memorija, niti, konekcije, trend p95 | polazno i završno merenje |
 
-Svaki scenario ima i skraćenu verziju (`--brzo`, sva trajanja podeljena sa 10) za proveru na jednom računaru. Uz njih postoji probni scenario `provera` (2 klijenta, 1 min, svaka akcija bar jednom), koji se pokreće pre svakog dana merenja.
+Svaki scenario ima i skraćenu verziju (`--quick`, sva trajanja podeljena sa 10) za proveru na jednom računaru. Uz njih postoji probni scenario `provera` (2 klijenta, 1 min, svaka akcija bar jednom), koji se pokreće pre svakog dana merenja.
 
 ### 2.4 Backlog i odbijene konekcije
 

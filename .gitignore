@@ -364,3 +364,6 @@ FodyWeavers.xsd
 
 # Claude Code
 Projektovanje-Softvera/.claude/settings.local.json
+
+# Rezultati stres testa
+Projektovanje-Softvera/stres/results/

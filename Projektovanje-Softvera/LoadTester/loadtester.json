@@ -1,0 +1,11 @@
+{
+  "ServerAddress": "127.0.0.1",
+  "Port": 9999,
+  "ManifestPath": "stres/manifest/manifest-50k.json",
+  "ResultsFolder": "stres/results",
+  "PauseMinMs": 1000,
+  "PauseMaxMs": 3000,
+  "Seed": 2026,
+  "ConnectTimeoutMs": 5000,
+  "RequestTimeoutMs": 30000
+}
