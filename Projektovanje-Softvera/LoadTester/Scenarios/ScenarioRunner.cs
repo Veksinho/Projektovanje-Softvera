@@ -12,13 +12,12 @@ namespace LoadTester.Scenarios
     internal sealed class ScenarioRunner
     {
         private const string ReportFileName = "nbomber";
-        private const string WarmUpPhase = "warmup";
         private const int InstanceSeedFactor = 7919;
         private const int RequiredVariantOffset = 5;
 
         private static readonly TimeSpan CompletionReserve = TimeSpan.FromSeconds(10);
 
-        private readonly ScenarioDefinition definition;
+        private readonly LoadScenario definition;
         private readonly LoadTesterConfig config;
         private readonly Manifest manifest;
         private readonly RequestLog requestLog;
@@ -34,7 +33,7 @@ namespace LoadTester.Scenarios
         public int VirtualBrokerCount => pool.BrokerCount;
         public int IdleClosedCount => pool.IdleClosedCount;
 
-        public ScenarioRunner(ScenarioDefinition definition, LoadTesterConfig config, Manifest manifest,
+        public ScenarioRunner(LoadScenario definition, LoadTesterConfig config, Manifest manifest,
             RequestLog requestLog, RunWarnings warnings)
         {
             this.definition = definition;
@@ -52,17 +51,12 @@ namespace LoadTester.Scenarios
             ? catalog.Variants.Select(v => v.Name).Where(name => !executedVariants.ContainsKey(name)).ToList()
             : new List<string>();
 
-        public ScenarioSummary Summarize(bool quick) => new(definition.Name, definition.MaxClients,
-            pauseMinMs, pauseMaxMs, quick, definition.Phases);
+        public ScenarioSummary Summarize() => new(definition.Name, definition.MaxClients,
+            pauseMinMs, pauseMaxMs, definition.Quick, definition.WarmUp, definition.Phases);
 
         public void Run(string folder)
         {
-            ScenarioProps scenario = Scenario.Create(definition.Name, RunIterationAsync)
-                .WithoutWarmUp()
-                .WithRestartIterationOnFail(false)
-                .WithMaxFailCount(int.MaxValue)
-                .WithClean(_ => pool.CloseAllAsync())
-                .WithLoadSimulations(definition.Phases.Select(ToSimulation).ToArray());
+            ScenarioProps scenario = definition.Create(RunIterationAsync, pool.CloseAllAsync);
 
             NBomberRunner
                 .RegisterScenarios(scenario)
@@ -76,10 +70,6 @@ namespace LoadTester.Scenarios
         }
 
         public Task CloseAsync() => pool.CloseAllAsync();
-
-        private static LoadSimulation ToSimulation(ScenarioPhase phase) => phase.Ramp
-            ? Simulation.RampingConstant(phase.Clients, phase.Duration)
-            : Simulation.KeepConstant(phase.Clients, phase.Duration);
 
         private TimeSpan CompletionTimeout() =>
             (config.ConnectTimeout + config.RequestTimeout) * 3 + CompletionReserve;
@@ -151,7 +141,7 @@ namespace LoadTester.Scenarios
 
         private string GetPhase(IScenarioContext context) =>
             context.ScenarioInfo.ScenarioOperation == ScenarioOperation.WarmUp
-                ? WarmUpPhase
+                ? PhaseNames.WarmUp
                 : definition.PhaseAt(context.GetScenarioTimerTime());
     }
 }

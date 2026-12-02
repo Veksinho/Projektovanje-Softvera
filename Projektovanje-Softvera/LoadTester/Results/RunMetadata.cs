@@ -62,5 +62,6 @@ namespace LoadTester.Results
         int PauseMinMs,
         int PauseMaxMs,
         bool Quick,
+        TimeSpan WarmUp,
         IReadOnlyList<ScenarioPhase> Phases);
 }

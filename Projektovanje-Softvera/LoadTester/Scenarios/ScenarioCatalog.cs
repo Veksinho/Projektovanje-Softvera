@@ -2,20 +2,20 @@ namespace LoadTester.Scenarios
 {
     internal static class ScenarioCatalog
     {
-        private const int CheckMaxClients = 2;
-
-        private static readonly List<ScenarioDefinition> Definitions = new()
+        private static readonly Dictionary<string, Func<Arguments, LoadScenario>> Factories = new()
         {
-            new ScenarioDefinition(
-                "provera",
-                CheckMaxClients,
-                new[] { new ScenarioPhase("steady", CheckMaxClients, TimeSpan.FromMinutes(1)) },
-                RequiresAllActions: true)
+            [CheckScenario.ScenarioName] = a => new CheckScenario(a.Quick),
+            [BaselineScenario.ScenarioName] = a => new BaselineScenario(a.Quick),
+            [RampUpScenario.ScenarioName] = a => new RampUpScenario(a.Quick),
+            [SpikeScenario.ScenarioName] = a => new SpikeScenario(a.Quick),
+            [SoakScenario.ScenarioName] = a =>
+                new SoakScenario(a.Quick, a.DurationMin ?? SoakScenario.DefaultDurationMin)
         };
 
-        public static string Names => string.Join(", ", Definitions.Select(d => d.Name));
+        public static string Names => string.Join(", ", Factories.Keys);
 
-        public static ScenarioDefinition? Find(string name) =>
-            Definitions.FirstOrDefault(d => d.Name == name);
+        public static bool Exists(string name) => Factories.ContainsKey(name);
+
+        public static LoadScenario Create(Arguments arguments) => Factories[arguments.Scenario](arguments);
     }
 }

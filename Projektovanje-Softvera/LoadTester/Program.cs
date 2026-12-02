@@ -36,10 +36,7 @@ namespace LoadTester
 
         private static async Task<int> RunAsync(Arguments arguments, LoadTesterConfig config)
         {
-            ScenarioDefinition definition = ScenarioCatalog.Find(arguments.Scenario)!;
-
-            if (arguments.Quick)
-                definition = definition.ToQuick();
+            LoadScenario definition = ScenarioCatalog.Create(arguments);
 
             Manifest manifest = Manifest.Load(config.ManifestPath);
 
@@ -62,7 +59,7 @@ namespace LoadTester
                 Arguments = arguments,
                 Configuration = config,
                 Manifest = new ManifestSummary(manifest.Size, manifest.TicketCount, manifest.Seed),
-                Scenario = runner.Summarize(arguments.Quick),
+                Scenario = runner.Summarize(),
                 StartedUtc = startedUtc
             };
 

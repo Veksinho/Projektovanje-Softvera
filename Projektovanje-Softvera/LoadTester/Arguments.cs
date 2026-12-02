@@ -10,7 +10,8 @@ namespace LoadTester
         string Label,
         string? Address,
         string? ManifestPath,
-        bool Quick)
+        bool Quick,
+        int? DurationMin)
     {
         private const string DefaultLabel = "unlabeled";
 
@@ -20,7 +21,7 @@ namespace LoadTester
             "Upotreba:" + Environment.NewLine +
             "  LoadTester --scenario <naziv> [--repetition <broj>] [--label <oznaka>] [--address <adresa>]" +
             Environment.NewLine +
-            "             [--manifest <putanja>] [--quick]" + Environment.NewLine +
+            "             [--manifest <putanja>] [--quick] [--duration-min <minuti>]" + Environment.NewLine +
             $"  Scenariji: {ScenarioCatalog.Names}";
 
         public static Arguments Parse(string[] args)
@@ -31,6 +32,7 @@ namespace LoadTester
             string? address = null;
             string? manifestPath = null;
             bool quick = false;
+            int? durationMin = null;
 
             for (int i = 0; i < args.Length; i++)
             {
@@ -42,7 +44,8 @@ namespace LoadTester
                     continue;
                 }
 
-                if (name is not ("--scenario" or "--repetition" or "--label" or "--address" or "--manifest"))
+                if (name is not ("--scenario" or "--repetition" or "--label" or "--address" or "--manifest"
+                    or "--duration-min"))
                     throw new ArgumentException($"Nepoznat argument: {name}.");
 
                 if (i + 1 >= args.Length || string.IsNullOrWhiteSpace(args[i + 1]) || args[i + 1].StartsWith("--"))
@@ -77,16 +80,27 @@ namespace LoadTester
                     case "--manifest":
                         manifestPath = value;
                         break;
+
+                    case "--duration-min":
+                        if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int minutes)
+                            || minutes < 1)
+                            throw new ArgumentException("Trajanje mora biti ceo broj minuta veći od nule.");
+                        durationMin = minutes;
+                        break;
                 }
             }
 
             if (scenario == null)
                 throw new ArgumentException("Argument --scenario je obavezan.");
 
-            if (ScenarioCatalog.Find(scenario) == null)
+            if (!ScenarioCatalog.Exists(scenario))
                 throw new ArgumentException($"Nepoznat scenario: {scenario}. Scenariji: {ScenarioCatalog.Names}.");
 
-            return new Arguments(scenario, repetition, label, address, manifestPath, quick);
+            if (durationMin != null && scenario != SoakScenario.ScenarioName)
+                throw new ArgumentException(
+                    $"Argument --duration-min važi samo za scenario {SoakScenario.ScenarioName}.");
+
+            return new Arguments(scenario, repetition, label, address, manifestPath, quick, durationMin);
         }
     }
 }

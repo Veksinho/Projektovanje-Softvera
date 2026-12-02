@@ -36,8 +36,7 @@ namespace LoadTester.Actions
                         Read(Operacija.PretraziDogadjaj, OpenEventAsync),
                         Read(Operacija.PretraziKonsignator, OpenConsignorAsync)),
                 new(5, Change(Operacija.KreirajListing, CreateListingAsync, data => data.HasFreeTickets)),
-                new(5, Change(Operacija.PromeniListing, ChangeListingAsync,
-                    data => data.HasFreeTickets && data.HasEditableListings)),
+                new(5, Change(Operacija.PromeniListing, ChangeListingAsync, data => data.HasEditableListings)),
                 new(5, Change(Operacija.PromeniKarta, ChangeTicketAsync, data => data.HasFreeTickets))
             };
 
