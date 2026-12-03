@@ -66,5 +66,14 @@ namespace LoadTester.Data
         List<string> LastNames,
         List<string> CompanyNames);
 
-    internal sealed record ContestedGroupInfo(int EventId);
+    internal sealed record ContestedGroupInfo(
+        int EventId,
+        List<int> ListingIds,
+        List<ContestedConsignorInfo> Consignors);
+
+    internal sealed record ContestedConsignorInfo(
+        int ConsignorId,
+        int ListingId,
+        List<int> ListedTicketIds,
+        List<int> FreeTicketIds);
 }

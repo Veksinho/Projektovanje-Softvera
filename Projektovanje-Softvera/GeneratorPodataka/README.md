@@ -28,6 +28,30 @@ Redosled za pravljenje backup-ova je u `../db/stres/README.md`: za svaku veliči
 
 Ispis: server i baza, vreme generisanja i provere, vreme upisa, broj redova po tabeli (iz baze, posle commit-a), udeo karata na listinzima i slobodnih karata budućih događaja, udeo prezimena sa apostrofom, listinzi po statusu, sporna grupa, broj odbačenih redova po razlogu, putanja i veličina manifesta i ukupno vreme. Heš šifre se nigde ne ispisuje. Izlazni kôd je 0 kad je sve upisano, a 1 kod greške; tada baza ostaje kakva je bila (sve je u jednoj transakciji).
 
+## Ponovno heširanje šifre stres brokera (scenario `prijave`)
+
+```powershell
+dotnet run -c Release --project GeneratorPodataka -- --rehash-stress --work-factor 12
+```
+
+| Argument | Obavezan | Značenje |
+|---|---|---|
+| `--rehash-stress` | da | ne generiše podatke, samo menja heš šifre stres brokera u stres bazi |
+| `--work-factor` | da | work factor novog heša, 4–31 |
+
+Uz `--rehash-stress` drugi argumenti (`--karata`, `--seed`, `--manifest`) su greška.
+
+`BCrypt.Verify` radi sa work factor-om zapisanim u hešu, pa promena `PasswordHashing:WorkFactor` na serveru ne menja cenu prijave postojećih stres brokera. Komanda se zato pokreće posle vraćanja backup-a, pre pokretanja servera (redosled: `LoadTester/README.md`, „Talas prijava i work factor“):
+
+1. Proverava bazu (samo `Seminarski-Softveri_Stres`) i šemu, kao generisanje, i ispisuje work factor stres brokera pre izmene.
+2. Šifru `Stres2026!` hešira **jednom** preko `PasswordHasher.Hash`. Work factor se zadaje kroz privremeni fajl podešavanja u `%TEMP%` (`PasswordHashingConfig.FileName`), koji se odmah briše; tako šifra ide samo kroz `PasswordHasher`, a SistemskeOperacije se ne menjaju. Novi heš se proverava (`PasswordHasher.Verify` i work factor iz prefiksa `$2a$NN$`).
+3. U jednoj transakciji upisuje taj heš svim stres brokerima (`korisnickoIme LIKE 'stres[0-9][0-9][0-9]'`, `SqlParameter`). Ako izmenjenih redova nije tačno 250, transakcija se poništava i baza ostaje nepromenjena.
+4. Ispisuje novi work factor, vreme jednog heširanja (približno cena jedne prijave na računaru A), broj izmenjenih brokera i work factor posle izmene, čitan iz baze. Heš se ne ispisuje; iz baze se čita samo broj iz prefiksa heša.
+
+Obični brokeri se ne menjaju. Komanda ne menja ni manifest: šifra ostaje ista, menja se samo cena njene provere.
+
+Izmereno na računaru A: heširanje sa work factor-om 10 traje oko 160 ms, a sa 12 oko 380 ms (zajedno sa prvim učitavanjem BCrypt-a).
+
 ## Izmerena vremena (računar A, seed 2026)
 
 | Veličina | Generisanje i provera | Upis | Ukupno | Manifest |

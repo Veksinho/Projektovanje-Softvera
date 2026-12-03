@@ -65,7 +65,9 @@ namespace GeneratorPodataka
         public static string Usage =>
             "Upotreba:" + Environment.NewLine +
             "  GeneratorPodataka --karata 1000|10000|50000|200000 [--seed <broj>] [--manifest <putanja>]" + Environment.NewLine +
-            $"  Podrazumevani seed je {DefaultSeed}, a manifest ide u stres/manifest/manifest-<velicina>.json u folderu solution-a.";
+            $"  Podrazumevani seed je {DefaultSeed}, a manifest ide u stres/manifest/manifest-<velicina>.json u folderu solution-a." + Environment.NewLine +
+            "  GeneratorPodataka --rehash-stress --work-factor <4-31>" + Environment.NewLine +
+            "  Ponovo hešira šifru stres brokera sa zadatim work factor-om (posle vraćanja backup-a).";
 
         private static string DefaultManifestPath(int ticketCount)
         {

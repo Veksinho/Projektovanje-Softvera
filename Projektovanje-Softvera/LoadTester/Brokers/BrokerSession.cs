@@ -44,12 +44,16 @@ namespace LoadTester.Brokers
 
         public async Task<bool> EnsureLoggedInAsync(string password)
         {
-            if (!broker.IsConnected && !await ConnectAsync())
+            if (!await EnsureConnectedAsync())
                 return false;
 
-            if (broker.IsLoggedIn)
-                return true;
+            return broker.IsLoggedIn || await LoginAsync(password);
+        }
 
+        public async Task<bool> EnsureConnectedAsync() => broker.IsConnected || await ConnectAsync();
+
+        public async Task<bool> LoginAsync(string password)
+        {
             ProtocolResult<Broker> result = await SendAsync<Broker>(Operacija.PrijaviBroker,
                 new Broker { KorisnickoIme = broker.Username, Sifra = password });
 
@@ -60,13 +64,15 @@ namespace LoadTester.Brokers
             return true;
         }
 
-        public async Task<ProtocolResult<T>> SendAsync<T>(Operacija operation, object payload) where T : class
+        public async Task<ProtocolResult<T>> SendAsync<T>(Operacija operation, object payload,
+            string? stepName = null) where T : class
         {
             StressClient client = broker.Client
                 ?? throw new InvalidOperationException("Virtuelni broker nije povezan.");
             ProtocolResult<T>? result = null;
+            string name = stepName ?? operation.ToString();
 
-            await Step.Run(operation.ToString(), context, async () =>
+            await Step.Run(name, context, async () =>
             {
                 result = await client.SendAsync<T>(operation, payload);
 
@@ -81,7 +87,7 @@ namespace LoadTester.Brokers
             HasFailed |= !result.Success;
 
             requestLog.Write(new RequestRow(result.StartedUtc, scenario, phase, broker.Instance,
-                operation.ToString(), result.DurationMs, result.StatusCode, result.Error, result.ResponseSizeB,
+                name, result.DurationMs, result.StatusCode, result.Error, result.ResponseSizeB,
                 null, ReplacedAction));
 
             return result;

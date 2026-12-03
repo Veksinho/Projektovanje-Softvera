@@ -10,8 +10,8 @@ namespace LoadTester.Scenarios
         public override int MaxClients => Clients;
         public override bool RequiresAllActions => true;
 
-        public CheckScenario(bool quick)
-            : base(quick, new[] { new ScenarioPhase(PhaseNames.Steady, Clients, TimeSpan.FromMinutes(1)) })
+        public CheckScenario()
+            : base(false, new[] { new ScenarioPhase(PhaseNames.Steady, Clients, TimeSpan.FromMinutes(1)) })
         {
         }
     }

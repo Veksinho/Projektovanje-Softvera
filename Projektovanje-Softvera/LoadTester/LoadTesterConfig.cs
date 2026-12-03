@@ -45,10 +45,15 @@ namespace LoadTester
                 ServerAddress = arguments.Address ?? config.ServerAddress,
                 ManifestPath = arguments.ManifestPath != null
                     ? Path.GetFullPath(arguments.ManifestPath)
-                    : Path.GetFullPath(config.ManifestPath, baseFolder),
+                    : Path.GetFullPath(ManifestForSize(config.ManifestPath, arguments.Size), baseFolder),
                 ResultsFolder = Path.GetFullPath(config.ResultsFolder, baseFolder)
             };
         }
+
+        private static string ManifestForSize(string configuredPath, string? size) =>
+            size == null
+                ? configuredPath
+                : Path.Combine(Path.GetDirectoryName(configuredPath) ?? "", $"manifest-{size}.json");
 
         private void Check()
         {

@@ -28,13 +28,14 @@ Pri svakom merenju (jedno pokretanje scenarija):
 
 1. Zaustavi Server (da ne zauzme bazu dok je u režimu `SINGLE_USER`).
 2. `RestoreBackup.sql` sa veličinom scenarija (50k osim za skaliranje podataka).
+   Za talas prijava (`prijave`) posle vraćanja ide `GeneratorPodataka -- --rehash-stress --work-factor N` i isti N u `Server/appsettings.Stres.json` (`Projektovanje-Softvera/LoadTester/README.md`, „Talas prijava i work factor“).
 3. Pokreni Server.
 4. `PrepareForMeasurement.sql` sa `QueryStore=ON` (redovno merenje) ili `QueryStore=OFF` (merenje troška Query Store-a u Fazi 5).
 5. `SqlCounters.sql`: početno stanje.
 6. Scenario. `SqlCounters.sql` svakih 5 s tokom scenarija.
 7. `SqlCounters.sql`: završno stanje. Razlike (zahtevi/s, kompilacije/s) računa skripta za merenje iz dva reda i razlike kolone `Vreme`.
 8. `QueryStoreExport.sql`
-9. `IntegrityCheck.sql`: obavezno posle scenarija 6, a korisno i posle ostalih.
+9. `IntegrityCheck.sql`: obavezno posle scenarija 6, a korisno i posle ostalih. Rezultat se čuva u folderu rezultata scenarija kao `integrity-check.txt` (`sqlcmd … -f o:65001 -o …`, `Projektovanje-Softvera/LoadTester/README.md`, „Konkurentne izmene“).
 
 `QueryStoreExport.sql` ide pre `IntegrityCheck.sql` jer Query Store hvata sve upite u bazi, pa bi upiti provere ušli u izvoz. `SqlCounters.sql`, `QueryStoreExport.sql` i završni upit `PrepareForMeasurement.sql` rade iz konteksta `master`, pa ne ulaze u Query Store stres baze.
 

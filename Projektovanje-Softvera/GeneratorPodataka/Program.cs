@@ -16,6 +16,9 @@ namespace GeneratorPodataka
         {
             Console.OutputEncoding = Encoding.UTF8;
 
+            if (RehashArguments.IsRequested(args))
+                return RunRehash(args);
+
             Arguments arguments;
             try
             {
@@ -31,6 +34,31 @@ namespace GeneratorPodataka
             try
             {
                 return Run(arguments);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Greška: {ex.Message}");
+                return 1;
+            }
+        }
+
+        private static int RunRehash(string[] args)
+        {
+            RehashArguments arguments;
+            try
+            {
+                arguments = RehashArguments.Parse(args);
+            }
+            catch (ArgumentException ex)
+            {
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(Arguments.Usage);
+                return 1;
+            }
+
+            try
+            {
+                return StressPasswordRehasher.Run(arguments, new DatabaseWriter(DBConfig.ConnectionString));
             }
             catch (Exception ex)
             {

@@ -2,10 +2,10 @@ using LoadTester.Actions;
 using LoadTester.Brokers;
 using LoadTester.Data;
 using LoadTester.Results;
+using LoadTester.Workloads;
 using NBomber.Contracts;
 using NBomber.Contracts.Stats;
 using NBomber.CSharp;
-using System.Collections.Concurrent;
 
 namespace LoadTester.Scenarios
 {
@@ -13,7 +13,6 @@ namespace LoadTester.Scenarios
     {
         private const string ReportFileName = "nbomber";
         private const int InstanceSeedFactor = 7919;
-        private const int RequiredVariantOffset = 5;
 
         private static readonly TimeSpan CompletionReserve = TimeSpan.FromSeconds(10);
 
@@ -22,9 +21,8 @@ namespace LoadTester.Scenarios
         private readonly Manifest manifest;
         private readonly RequestLog requestLog;
         private readonly RunWarnings warnings;
-        private readonly ActionCatalog catalog;
+        private readonly IWorkload workload;
         private readonly VirtualBrokerPool pool;
-        private readonly ConcurrentDictionary<string, bool> executedVariants = new();
         private readonly int pauseMinMs;
         private readonly int pauseMaxMs;
         private long startedTicks;
@@ -43,13 +41,13 @@ namespace LoadTester.Scenarios
             this.warnings = warnings;
             pauseMinMs = definition.PauseMinMs ?? config.PauseMinMs;
             pauseMaxMs = definition.PauseMaxMs ?? config.PauseMaxMs;
-            catalog = new ActionCatalog(manifest);
+            workload = definition.CreateWorkload(new WorkloadContext(definition, config, manifest, warnings));
             pool = new VirtualBrokerPool(CreateBroker);
         }
 
-        public List<string> GetMissingActions() => definition.RequiresAllActions
-            ? catalog.Variants.Select(v => v.Name).Where(name => !executedVariants.ContainsKey(name)).ToList()
-            : new List<string>();
+        public List<string> GetMissingActions() => workload.GetMissingActions();
+
+        public void WriteResults(RunFolder folder) => workload.WriteResults(folder);
 
         public ScenarioSummary Summarize() => new(definition.Name, definition.MaxClients,
             pauseMinMs, pauseMaxMs, definition.Quick, definition.WarmUp, definition.Phases);
@@ -82,17 +80,12 @@ namespace LoadTester.Scenarios
                 warnings.Add($"Broj instance {instance} nije manji od najvećeg broja klijenata " +
                     $"({definition.MaxClients}), pa instanca nema svoje podatke za izmene.");
 
-            int offset = instance * RequiredVariantOffset;
-            IEnumerable<ActionVariant> required = definition.RequiresAllActions
-                ? catalog.Variants.Select((_, i) => catalog.Variants[(i + offset) % catalog.Variants.Count])
-                : Enumerable.Empty<ActionVariant>();
-
             return new VirtualBroker(
                 instance,
                 usernames[instance % usernames.Count],
                 new InstanceData(manifest, definition.MaxClients, instance),
                 new Random(unchecked(config.Seed * InstanceSeedFactor + instance)),
-                required);
+                workload.RequiredFor(instance));
         }
 
         private async Task<IResponse> RunIterationAsync(IScenarioContext context)
@@ -102,25 +95,10 @@ namespace LoadTester.Scenarios
             VirtualBroker broker = pool.Get(context.ScenarioInfo.InstanceNumber);
             var session = new BrokerSession(context, broker, config, requestLog, definition.Name, GetPhase(context));
 
-            await broker.UseAsync(() => RunActionAsync(broker, session));
+            await broker.UseAsync(() => workload.RunAsync(broker, session));
             await PauseAsync(broker, context);
 
             return Response.Ok();
-        }
-
-        private async Task RunActionAsync(VirtualBroker broker, BrokerSession session)
-        {
-            if (!await session.EnsureLoggedInAsync(manifest.StressBrokers.Password))
-                return;
-
-            ActionVariant variant = broker.RequiredVariants.TryDequeue(out ActionVariant? required)
-                ? required
-                : catalog.Pick(broker.Random);
-
-            await catalog.ExecuteAsync(variant, session);
-
-            if (!session.HasFailed && session.ReplacedAction == null)
-                executedVariants.TryAdd(variant.Name, true);
         }
 
         private async Task PauseAsync(VirtualBroker broker, IScenarioContext context)

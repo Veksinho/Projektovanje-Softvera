@@ -40,6 +40,10 @@ namespace LoadTester
 
             Manifest manifest = Manifest.Load(config.ManifestPath);
 
+            if (arguments.Size != null && manifest.Size != arguments.Size)
+                throw new InvalidDataException(
+                    $"Manifest je za veličinu {manifest.Size}, a --size je {arguments.Size}. Test nije pokrenut.");
+
             if (manifest.StressBrokers.Usernames.Count < definition.MaxClients)
                 throw new InvalidDataException(
                     $"Manifest ima {manifest.StressBrokers.Usernames.Count} stres brokera, " +
@@ -63,6 +67,10 @@ namespace LoadTester
                 StartedUtc = startedUtc
             };
 
+            if (arguments.Quick && !definition.Quick)
+                warnings.Add(
+                    $"Scenario {definition.Name} ignoriše --quick i traje puno vreme ({definition.Duration.TotalMinutes:0.#} min).");
+
             if (metadata.GitHash.EndsWith("-dirty", StringComparison.Ordinal) || metadata.GitHash == "unknown")
                 warnings.Add($"LoadTester nije izgrađen iz čistog commit-a (git hash: {metadata.GitHash}).");
 
@@ -80,6 +88,7 @@ namespace LoadTester
             await runner.CloseAsync();
             requestLog.Dispose();
             cpuMonitor.Dispose();
+            runner.WriteResults(folder);
 
             metadata.ScenarioStartedUtc = runner.StartedUtc;
             metadata.EndedUtc = DateTime.UtcNow;
@@ -93,7 +102,7 @@ namespace LoadTester
                 warnings.Add($"Nisu uspešno izvršene akcije: {string.Join(", ", metadata.MissingActions)}.");
 
             if (metadata.ExitCode == ExitOk && definition.RequiresAllActions
-                && (metadata.FailureCount > 0 || (metadata.MissingActions.Count > 0 && !arguments.Quick)))
+                && (metadata.FailureCount > 0 || (metadata.MissingActions.Count > 0 && !definition.Quick)))
                 metadata.ExitCode = ExitCheckFailed;
 
             metadata.Warnings = warnings.ToList();

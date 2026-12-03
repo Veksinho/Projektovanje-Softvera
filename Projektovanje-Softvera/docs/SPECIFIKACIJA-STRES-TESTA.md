@@ -121,6 +121,14 @@ Izmene rade kao Klijent: učitaj objekat, promeni jedno polje, sačuvaj. Sve izm
 - Udeli u katalogu (2.2) su udeli akcija. Izmena listinga i izmena karte šalju po dva zahteva, a svaki se meri kao zaseban korak.
 - Pretraga listinga šalje samo status i događaj; cena i datumi se ne šalju, jer server ne proverava taj deo kriterijuma (3.2).
 
+### 2.6 Scenariji 4, 5 i 6
+
+Ovi scenariji ne koriste katalog akcija (2.2). Detalji i izmerene provere su u `LoadTester/README.md`.
+
+- **Talas prijava (4).** Svaki klijent ponavlja samo `PrijaviBroker` sa svojim nalogom. `BCrypt.Verify` radi sa work factor-om zapisanim u sačuvanom hešu, pa se za work factor N posle vraćanja backup-a pokreće `GeneratorPodataka -- --rehash-stress --work-factor N`, a isti N se postavlja u `Server/appsettings.Stres.json` (zbog lažnog heša za nepostojeće korisnike). LoadTester work factor ne zna; prima ga kao oznaku `--wf-label` i upisuje u metapodatke.
+- **Skaliranje podataka (5).** Šest operacija čitanja ukrug: `VratiListuKarta` po događaju, `VratiListuKarta` po sektoru i događaju, `VratiListuListing` samo sa statusom `objavljen`, `VratiListuDogadjaj` po mestu, `VratiListuKonsignator` po prezimenu i `PretraziKarta` po id-u. Veličinu baze bira `--size`, a manifest mora biti iste veličine. `VratiListuListing` namerno vraća sve objavljene listinge, pa odgovor raste sa bazom (nalaz za paginaciju u Fazi 6).
+- **Konkurentne izmene (6).** Polovina akcija menja cenu listinga sporne grupe (5 iz manifesta i listinzi koje je scenario napravio), a polovina pravi nov listing od 1–4 karte jednog konsignatora grupe, birane iz svih njegovih karata u grupi (i onih na listingu i slobodnih). Sažetak ishoda po operaciji i tekstu greške ide u `contested-summary.csv`. Računar B nema pristup bazi, pa se posle scenarija na računaru A pokreće `IntegrityCheck.sql` i rezultat čuva uz rezultate scenarija.
+
 ## 3. Mapa koda
 
 Mapa je napravljena iz koda na grani stress-testing (commit 8cc77e6) i pokriva prijavu i operacije iz kataloga akcija (2.2).

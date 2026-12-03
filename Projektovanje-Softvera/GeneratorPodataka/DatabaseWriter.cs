@@ -10,6 +10,7 @@ namespace GeneratorPodataka
 
         private const int TimeoutSeconds = 600;
         private const int BatchSize = 10000;
+        private const string StressUsernamePattern = DataGenerator.StressUsernamePrefix + "[0-9][0-9][0-9]";
 
         private static readonly string[] DeleteOrder =
         {
@@ -96,6 +97,52 @@ namespace GeneratorPodataka
                 Execute(connection, transaction, $"DBCC CHECKIDENT (N'dbo.{table}', RESEED) WITH NO_INFOMSGS");
 
             transaction.Commit();
+        }
+
+        public int UpdateStressBrokerHashes(string hash, int expectedCount)
+        {
+            using var connection = new SqlConnection(connectionString);
+            connection.Open();
+            using SqlTransaction transaction = connection.BeginTransaction();
+
+            using var cmd = new SqlCommand(
+                "UPDATE dbo.Broker SET sifraHash = @hash WHERE korisnickoIme LIKE @pattern", connection, transaction)
+            {
+                CommandTimeout = TimeoutSeconds
+            };
+            cmd.Parameters.Add("@hash", SqlDbType.NVarChar, 100).Value = hash;
+            cmd.Parameters.Add("@pattern", SqlDbType.NVarChar, 50).Value = StressUsernamePattern;
+
+            int updated = cmd.ExecuteNonQuery();
+
+            if (updated != expectedCount)
+            {
+                transaction.Rollback();
+                throw new InvalidOperationException(
+                    $"Očekivano je {expectedCount} stres brokera, a pronađeno {updated}. Baza nije menjana.");
+            }
+
+            transaction.Commit();
+            return updated;
+        }
+
+        public List<string> ReadStressBrokerWorkFactors()
+        {
+            using var connection = new SqlConnection(connectionString);
+            connection.Open();
+
+            using var cmd = new SqlCommand(
+                "SELECT SUBSTRING(sifraHash, 5, 2) AS workFactor, COUNT(*) AS brokers FROM dbo.Broker " +
+                "WHERE korisnickoIme LIKE @pattern GROUP BY SUBSTRING(sifraHash, 5, 2) ORDER BY workFactor", connection);
+            cmd.Parameters.Add("@pattern", SqlDbType.NVarChar, 50).Value = StressUsernamePattern;
+
+            var result = new List<string>();
+            using SqlDataReader reader = cmd.ExecuteReader();
+
+            while (reader.Read())
+                result.Add($"{reader.GetString(0)} ({reader.GetInt32(1)} brokera)");
+
+            return result;
         }
 
         public List<(string Table, int Rows)> CountRows()

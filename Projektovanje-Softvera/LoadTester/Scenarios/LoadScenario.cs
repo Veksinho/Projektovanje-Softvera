@@ -1,3 +1,4 @@
+using LoadTester.Workloads;
 using NBomber.Contracts;
 using NBomber.CSharp;
 
@@ -27,6 +28,8 @@ namespace LoadTester.Scenarios
             Phases = phases.Select(p => p with { Duration = Shorten(p.Duration) }).ToList();
             WarmUp = Shorten(warmUp);
         }
+
+        public virtual IWorkload CreateWorkload(WorkloadContext context) => new CatalogWorkload(context);
 
         public ScenarioProps Create(Func<IScenarioContext, Task<IResponse>> run, Func<Task> clean)
         {
