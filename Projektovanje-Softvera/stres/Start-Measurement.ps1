@@ -20,6 +20,8 @@ param(
 
     [switch]$Quick,
 
+    [switch]$NoInstrumentation,
+
     [ValidateRange(0, 10000)]
     [int]$DurationMin = 0,
 
@@ -273,6 +275,18 @@ $loop = $null
 $loopHandle = $null
 $instrumentationFolder = $null
 $instrumentationBefore = $null
+$settingsOriginalBytes = $null
+$settingsOriginalTimeUtc = $null
+$noInstrumentationSuffix = ''
+if ($NoInstrumentation) { $noInstrumentationSuffix = '_noinstr' }
+
+function Restore-ServerSettings {
+    if ($null -eq $script:settingsOriginalBytes) { return }
+    [System.IO.File]::WriteAllBytes($serverSettingsPath, $script:settingsOriginalBytes)
+    [System.IO.File]::SetLastWriteTimeUtc($serverSettingsPath, $script:settingsOriginalTimeUtc)
+    $script:settingsOriginalBytes = $null
+    Write-Host "Vraćen je izvorni $serverSettingsPath."
+}
 
 function Move-NewInstrumentationFiles {
     if ($null -eq $instrumentationBefore -or -not (Test-Path -LiteralPath $instrumentationFolder)) { return , @() }
@@ -368,7 +382,7 @@ FROM sys.dm_os_sys_info si;
     $suffix += "_$($Label)_r$Repetition"
 
     New-Item -ItemType Directory -Force -Path $resultsRoot | Out-Null
-    $workFolder = Join-Path $resultsRoot ('_in-progress_' + $scriptStarted.ToString('yyyyMMdd-HHmmss', $Invariant) + $suffix)
+    $workFolder = Join-Path $resultsRoot ('_in-progress_' + $scriptStarted.ToString('yyyyMMdd-HHmmss', $Invariant) + $suffix + $noInstrumentationSuffix)
     New-Item -ItemType Directory -Path $workFolder | Out-Null
     Start-Transcript -Path (Join-Path $workFolder 'console-log.txt') | Out-Null
     $transcriptStarted = $true
@@ -391,6 +405,19 @@ FROM sys.dm_os_sys_info si;
     $prepare = Invoke-SqlScript -Instance $SqlInstance -Path (Join-Path $SqlScriptsFolder 'PrepareForMeasurement.sql') -Variables @{ QueryStore = $QueryStore }
     Format-DataTableText $prepare.Tables[0] | ForEach-Object { Write-Host "  $_" }
     $prepareResult = (ConvertTo-PlainObject $prepare.Tables[0])[0]
+
+    if ($NoInstrumentation) {
+        Write-Step 'Isključivanje instrumentacije (-NoInstrumentation)'
+        $script:settingsOriginalTimeUtc = [System.IO.File]::GetLastWriteTimeUtc($serverSettingsPath)
+        $script:settingsOriginalBytes = [System.IO.File]::ReadAllBytes($serverSettingsPath)
+        $serverSettings.Instrumentation.Enabled = $false
+        Write-Utf8File -Path $serverSettingsPath -Lines @(($serverSettings | ConvertTo-Json -Depth 10))
+        $writtenSettings = Get-Content -LiteralPath $serverSettingsPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        if ($writtenSettings.Instrumentation.Enabled -ne $false) {
+            throw "Instrumentation:Enabled nije postavljen na false u $serverSettingsPath."
+        }
+        Write-Host "Instrumentation:Enabled = false u $serverSettingsPath (privremeno; Server/appsettings.Stres.json se ne menja)."
+    }
 
     Write-Step 'Pokretanje Servera (--stres --start)'
     $instrumentationBefore = @()
@@ -504,6 +531,7 @@ FROM sys.dm_os_sys_info si;
     $serverExitCode = $null
     if ($serverProcess.HasExited) { $serverExitCode = $serverProcess.ExitCode }
     Write-Host "Server je zatvoren ($stopMethod, izlazni kôd $serverExitCode)."
+    Restore-ServerSettings
 
     Write-Step 'Zaustavljanje prikupljanja'
     $countersStopMethod = 'target-exited'
@@ -561,7 +589,12 @@ FROM sys.dm_os_sys_info si;
     $instrumentationFiles = Move-NewInstrumentationFiles
     $measurementFiles = @($instrumentationFiles | Where-Object { $_.Name -like 'measurements-*.csv' })
     $stateFiles = @($instrumentationFiles | Where-Object { $_.Name -like 'server-state-*.csv' })
-    if ($measurementFiles.Count -ne 1 -or $stateFiles.Count -ne 1) {
+    if ($NoInstrumentation) {
+        if ($instrumentationFiles.Count -gt 0) {
+            Add-Warning "Instrumentacija je isključena (-NoInstrumentation), a server je napravio $($instrumentationFiles.Count) fajlova instrumentacije."
+        }
+    }
+    elseif ($measurementFiles.Count -ne 1 -or $stateFiles.Count -ne 1) {
         Add-Warning "Očekivan je po jedan measurements-*.csv i server-state-*.csv, a nađeno je $($measurementFiles.Count) i $($stateFiles.Count)."
     }
     foreach ($emptyLog in @($countersLog, $countersErrorLog)) {
@@ -597,6 +630,7 @@ FROM sys.dm_os_sys_info si;
     if ($null -eq $folderName) {
         $folderName = $promptTime.ToString('yyyyMMdd-HHmmss', $Invariant) + $suffix
     }
+    $folderName += $noInstrumentationSuffix
 
     $finalFolder = Join-Path $resultsRoot $folderName
     if (Test-Path -LiteralPath $finalFolder) {
@@ -627,6 +661,7 @@ FROM sys.dm_os_sys_info si;
         quick             = [bool]$Quick
         durationMin       = $(if ($DurationMin -gt 0) { $DurationMin } else { $null })
         queryStore        = $QueryStore
+        instrumentation   = -not $NoInstrumentation
         loadTesterCommand = [ordered]@{ remote = $remoteCommand; local = $localCommand }
         timesUtc          = [ordered]@{
             scriptStarted    = Format-Utc $scriptStarted
@@ -713,6 +748,8 @@ finally {
                 Stop-Process -Id $serverProcess.Id -Force -ErrorAction SilentlyContinue
             }
         }
+        try { Restore-ServerSettings }
+        catch { Write-Warn "Izvorni $serverSettingsPath nije vraćen: $($_.Exception.Message). Obriši ga i ponovo pokreni build Servera." }
         if ($null -ne $countersProcess -and -not $countersProcess.HasExited) {
             if (-not $countersProcess.WaitForExit($CountersExitTimeoutSec * 1000)) {
                 Stop-Process -Id $countersProcess.Id -Force -ErrorAction SilentlyContinue

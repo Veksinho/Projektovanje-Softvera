@@ -160,6 +160,7 @@ powershell -ExecutionPolicy Bypass -File .\stres\Start-Measurement.ps1 -Scenario
 | `-QueryStore` | ne | `ON` (podrazumevano) ili `OFF`, za `PrepareForMeasurement.sql` (merenje troška Query Store-a u Fazi 5) |
 | `-Quick` | ne | dodaje `--quick` u komandu za B (skraćena verzija za proveru na jednom računaru) |
 | `-DurationMin` | ne | samo za `dugotrajno`: dodaje `--duration-min` u komandu za B |
+| `-NoInstrumentation` | ne | server radi sa isključenom instrumentacijom; samo za merenje troška instrumentacije (odeljak „Merenje bez instrumentacije“) |
 | `-ServerAddress` | ne | adresa A u komandi za B; podrazumevano IPv4 adresa mrežnog adaptera sa podrazumevanim gateway-om |
 | `-SqlInstance` | ne | podrazumevano `THINKVEKS\STRES` |
 
@@ -181,6 +182,17 @@ Koraci skripte:
    - Novi fajlovi instrumentacije (`measurements-*.csv`, `server-state-*.csv` iz foldera `measurements` pored `Server.exe`) premeštaju se u folder rezultata, uz `metadata.json`.
 
 Ako skripta stane zbog greške ili Ctrl+C, zatvara server i prikupljanje, a delimični fajlovi ostaju u `results/A/_in-progress_<vreme>_<scenario>_…`.
+
+### Merenje bez instrumentacije
+
+`-NoInstrumentation` služi samo za merenje troška instrumentacije: isti scenario se meri sa instrumentacijom i bez nje, pa se porede rezultati LoadTester-a sa B. Za ostala merenja se ne koristi, jer bez instrumentacije nema `measurements-*.csv` ni `server-state-*.csv`.
+
+- Posle build-a skripta proveri da je instrumentacija uključena u `appsettings.Stres.json` u bin folderu servera, sačuva taj fajl i u njemu postavi `Instrumentation:Enabled` na `false`. Izvorni `Server/appsettings.Stres.json` se ne menja.
+- Posle zatvaranja servera vraća sačuvani fajl, bajt po bajt i sa istim vremenom izmene. Isto radi i kad merenje stane zbog greške ili Ctrl+C.
+- Ne upozorava što nema fajlova instrumentacije; upozorava ako ih server ipak napravi.
+- `metadata.json` ima `instrumentation: false`, a naziv foldera na A se završava sa `_noinstr` (naziv foldera na B ostaje bez tog sufiksa).
+
+Ako se prozor PowerShell-a zatvori usred merenja, fajl ostaje izmenjen, a sledeće merenje prekida rad porukom da instrumentacija nije uključena. Tada obriši `Server/bin/Release/net8.0-windows/appsettings.Stres.json` i pokreni skriptu ponovo (build ga kopira iz `Server/`).
 
 ### Računar B
 
@@ -206,7 +218,7 @@ dotnet run -c Release --project LoadTester -- --scenario provera --repetition 1 
 
 ## Rezultati na računaru A
 
-`results/A/<yyyyMMdd-HHmmss>_<scenario>[_<veličina ili wfN>]_<oznaka>_r<n>/` (folder `results/` nije u git-u):
+`results/A/<yyyyMMdd-HHmmss>_<scenario>[_<veličina ili wfN>]_<oznaka>_r<n>[_noinstr]/` (folder `results/` nije u git-u):
 
 | Fajl | Sadržaj |
 |---|---|
@@ -241,7 +253,7 @@ Opterećenje procesa se čita iz `Win32_PerfRawData_PerfProc_Process` (CIM), jer
 |---|---|
 | `gitHash` | `git describe --always --dirty --abbrev=40` u trenutku merenja (Server se gradi iz radnog foldera, pa `-dirty` znači da merenje ne odgovara commit-u) |
 | `folderName`, `folderNameSource` | naziv foldera i odakle je vreme u nazivu: `B` (nalepljen naziv), `local-LoadTester` ili `A` |
-| `scenario`, `repetition`, `label`, `size`, `qualifier`, `wfLabel`, `quick`, `durationMin`, `queryStore` | parametri merenja |
+| `scenario`, `repetition`, `label`, `size`, `qualifier`, `wfLabel`, `quick`, `durationMin`, `queryStore`, `instrumentation` | parametri merenja (`instrumentation` je `false` uz `-NoInstrumentation`) |
 | `loadTesterCommand` | ispisane komande za B i za probu na A |
 | `timesUtc` | početak skripte, pokretanje servera, ispis komande, Enter, zatvaranje servera, kraj |
 | `server` | putanja, PID, način zaustavljanja (`CloseMainWindow`, `Stop-Process` ili `exited-before-stop`), izlazni kôd, konfiguracija iz `appsettings.Stres.json` **bez konekcionog stringa**, fajlovi instrumentacije |
