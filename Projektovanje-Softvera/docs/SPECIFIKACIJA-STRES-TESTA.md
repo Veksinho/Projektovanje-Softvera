@@ -69,7 +69,7 @@ Odnos ostaje kao u prvobitnom planu: 60% pretraga, 25% detalja, 15% izmena. Udel
 | 3 | Nagli talas (`talas`) | 10 klijenata 2 min, skok na 100 za 5 s, 100 klijenata 2 min, povratak na 10 za 3 min | 1–3 s | 50k | odbijene konekcije, vreme povezivanja, p95 u talasu, vreme oporavka | svako merenje |
 | 4 | Talas prijava (`prijave`) | 50 klijenata, 3 min, samo prijava | bez | 50k | prijave/s, p95 prijave, procesor servera | posebno za work factor 10, 11 i 12 |
 | 5 | Skaliranje podataka (`skaliranje`) | 5 klijenata, 2 min po veličini baze, 6 operacija čitanja ukrug | bez | 1k, 10k, 50k, 200k | p95 svake operacije u odnosu na veličinu baze | svako merenje |
-| 6 | Konkurentne izmene (`konkurentno`) | 20 klijenata, 2 min, samo nad spornom grupom (5 listinga, 55 karata u bazi 50k (40 slobodnih i 15 na listinzima)) | 0–200 ms | 50k | ispravnost podataka, uspešne i odbijene izmene | polazno i završno merenje |
+| 6 | Konkurentne izmene (`konkurentno`) | 20 klijenata, 2 min, samo nad spornom grupom (u bazi 50k: 5 listinga i 55 karata, od toga 40 slobodnih i 15 na listinzima) | 0–200 ms | 50k | ispravnost podataka, uspešne i odbijene izmene | polazno i završno merenje |
 | 7 | Dugotrajan rad (`dugotrajno`) | 25 klijenata, 2 h (podešivo), plus 30 s zagrevanja | 1–3 s | 50k | memorija, niti, konekcije, trend p95 | polazno i završno merenje |
 
 Svaki scenario ima i skraćenu verziju (`--quick`, sva trajanja podeljena sa 10) za proveru na jednom računaru. Uz njih postoji probni scenario `provera` (2 klijenta, 1 min, svaka akcija bar jednom), koji se pokreće pre svakog dana merenja.

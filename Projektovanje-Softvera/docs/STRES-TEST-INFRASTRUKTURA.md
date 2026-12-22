@@ -15,7 +15,7 @@ Server i baza rade na računaru A, a LoadTester na računaru B. Tako generisanje
 
 | | Računar A (server i baza) | Računar B (LoadTester) |
 |---|---|---|
-| Model | Lenovo ThinkPad T14s Gen 1 | – |
+| Model | Lenovo ThinkPad T14s Gen 1 | Lenovo ThinkPad T14 Gen 2i |
 | Procesor | AMD Ryzen 7 PRO 4750U (8 jezgara, 16 niti) | Intel Core i5-1135G7 (4 jezgra, 8 niti) |
 | RAM | 31,2 GB | 39,7 GB |
 | SSD | Samsung MZVLB512HBJQ-000L7 (NVMe, 477 GB) | SK hynix HFS256GDE9X081N (238 GB) |
