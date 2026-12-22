@@ -22,7 +22,7 @@ Spisak mesta gde se kod ponaša drugačije od specifikacije (`SPECIFIKACIJA-TEST
 
 - **SO / klasa:** ClientHandler (`Server/ClientHandler.cs`, `ProcessRequest`, grana `Operacija.PrijaviBroker`); posledica se vidi u `PromeniListingSO.ProveriPoreklo` (`SistemskeOperacije/ListingSO/PromeniListingSO.cs`, provera „Broker listinga se ne može promeniti.“)
 - **Test:** bez testa (zapažanje)
-- **Očekivano:** —
+- **Očekivano:** broker sme da menja samo svoje listinge.
 - **Stvarno:** rezultat `PrijaviBroker` se samo vraća klijentu; `ClientHandler` ga ne čuva i ne proverava da li je konekcija prijavljena. Svaka sledeća operacija veruje brokeru iz poslatog objekta: `KreirajListing` upisuje poslatog brokera, a `PromeniListing` poredi sačuvanog brokera sa poslatim, ne sa prijavljenim. Klijent koji pošalje tuđeg brokera može da kreira ili menja listinge u njegovo ime, a operacije rade i bez prijave.
 - **Rešava se u:** nije planirano
 
