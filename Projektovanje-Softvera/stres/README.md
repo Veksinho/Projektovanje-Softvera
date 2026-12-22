@@ -169,19 +169,31 @@ Koraci skripte:
 1. **Provere.** Prekida rad ako nema `dotnet-counters`, ako Server već radi (vraćanje backup-a traži bazu bez konekcija) ili je port servera zauzet. Upozorava, ali nastavlja, ako je otvoren Visual Studio ili radi build proces (`devenv`, `MSBuild`, `VBCSCompiler`, `dotnet build/test/publish/watch` i MSBuild čvorovi), ako aktivan plan napajanja nije High performance i ako je za scenario zadata veličina različita od 50k (osim `skaliranje`). Upozorenja idu i u `metadata.json`.
 2. **Build.** `dotnet build -c Release` Servera (za `prijave` i GeneratorPodataka), sa `-nodeReuse:false` i bez deljenog kompajlera, da posle build-a ne ostanu MSBuild i VBCSCompiler procesi. Čita `appsettings.Stres.json` iz bin foldera: port, work factor i folder instrumentacije (mora biti uključena).
 3. **Baza.** `RestoreBackup.sql` sa `-Size`, pa `PrepareForMeasurement.sql` sa `-QueryStore`. Za `prijave` između njih ide `GeneratorPodataka --rehash-stress --work-factor N`, gde je N `PasswordHashing:WorkFactor` iz `appsettings.Stres.json` servera (`LoadTester/README.md`, „Talas prijava i work factor“). Work factor se menja u `Server/appsettings.Stres.json`; build ga kopira u bin.
-4. **Server.** `Server.exe --stres --start` iz `Server/bin/Release/net8.0-windows`, van debugger-a. Skripta čeka da server sluša na portu (najviše 30 s).
+4. **Server.** Neposredno pre pokretanja ispisuje slobodnu fizičku memoriju i upozorava ako je manja od 8192 MB (odeljak „Memorija i keš planova“). Zatim pokreće `Server.exe --stres --start` iz `Server/bin/Release/net8.0-windows`, van debugger-a. Skripta čeka da server sluša na portu (najviše 30 s).
 5. **Prikupljanje.**
    - `dotnet-counters collect` za proces servera: `System.Runtime`, CSV, interval 1 s, u skrivenom prozoru, u `dotnet-counters.csv`.
-   - Petlja u pozadini (zaseban runspace, jedna konekcija prema `master`) svakih 5 s pokreće `SqlCounters.sql` i čita opterećenje procesa `sqlservr` (PID iz `SERVERPROPERTY('ProcessID')`) i servera, i upisuje red u `sql-counters.csv`. Prvi red je početno stanje, a poslednji se upisuje posle zatvaranja servera.
+   - Petlja u pozadini (zaseban runspace, jedna konekcija prema `master`) svakih 5 s pokreće `SqlCounters.sql` i čita opterećenje procesa `sqlservr` (PID iz `SERVERPROPERTY('ProcessID')`) i servera i slobodnu fizičku memoriju, i upisuje red u `sql-counters.csv`. Prvi red je početno stanje, a poslednji se upisuje posle zatvaranja servera.
 6. **Komanda za B.** Skripta ispisuje tačnu komandu za B (scenario, ponavljanje, oznaka, po potrebi `--size`, `--manifest`, `--wf-label`, `--quick`, `--duration-min` i `--address`) i komandu za probu na A, pa čeka Enter.
 7. **Kraj.** Posle Enter-a:
    - Server se zatvara preko glavnog prozora (`CloseMainWindow`). Samo tako se izvrši `ProcessExit` i instrumentacija upiše poslednje redove. Ako se server ne zatvori za 30 s, zaustavlja se sa `Stop-Process`, uz upozorenje u metapodacima (`server.stopMethod`).
    - `dotnet-counters` se sam zatvara kad se proces servera završi; ako se ne zatvori za 15 s, zaustavlja se, uz upozorenje.
-   - Petlja SQL brojača upisuje poslednji red i staje.
+   - Petlja SQL brojača upisuje poslednji red i staje, pa skripta u `sql-counters.csv` proverava slobodnu memoriju i keš planova (odeljak „Memorija i keš planova“).
    - `QueryStoreExport.sql`, a za `konkurentno` i `IntegrityCheck.sql` (pre bilo kakvog vraćanja backup-a).
    - Novi fajlovi instrumentacije (`measurements-*.csv`, `server-state-*.csv` iz foldera `measurements` pored `Server.exe`) premeštaju se u folder rezultata, uz `metadata.json`.
 
 Ako skripta stane zbog greške ili Ctrl+C, zatvara server i prikupljanje, a delimični fajlovi ostaju u `results/A/_in-progress_<vreme>_<scenario>_…`.
+
+### Memorija i keš planova
+
+Kad na računaru A ponestane slobodne memorije, SQL Server briše planove iz keša i ponovo ih kompajlira, pa merenje nije uporedivo sa ostalima. Zato skripta dodaje ova upozorenja (na kraju ispisa i u `warnings`); merenje se ni zbog jednog ne prekida:
+
+| Kad | Uslov | Šta uraditi |
+|---|---|---|
+| pre pokretanja servera | slobodno manje od 8192 MB (`machine.freeMemoryAtStartMB`) | zatvoriti programe ili restartovati računar, pa pokrenuti merenje ponovo |
+| posle merenja | najmanja vrednost kolone `freeMemoryMB` manja od 2048 MB (`machine.minFreeMemoryMB`) | ponoviti merenje |
+| posle merenja | `adhocPlanCount` između dva uzastopna reda padne za više od 20% | „SQL Server je tokom merenja brisao keš planova; proveri slobodnu memoriju i ponovi merenje.“ |
+
+Pad se računa u odnosu na prethodni red, bez obzira na broj planova. Zato i mali keš može da izazove upozorenje (npr. pad sa 4 na 1 plan u scenariju `provera`).
 
 ### Merenje bez instrumentacije
 
@@ -244,6 +256,7 @@ CSV fajlovi koje pravi skripta su UTF-8 bez BOM-a, sa zarezom i decimalnom tačk
 | `sessionsTotal`, `sessionsActive` | sesije prema stres bazi (uključujući pool servera) |
 | `sqlServerCpuPercent`, `serverCpuPercent` | opterećenje procesa `sqlservr` i servera od prethodnog reda, u procentima svih jezgara (kao `cpu-b.csv`); prazno u prvom redu i kad proces ne postoji |
 | `sqlServerWorkingSetB`, `serverWorkingSetB` | radna memorija procesa u trenutku očitavanja |
+| `freeMemoryMB` | slobodna fizička memorija računara A u trenutku očitavanja, u MB (`Win32_OperatingSystem.FreePhysicalMemory`); merenja pre uvođenja ove kolone je nemaju |
 
 Opterećenje procesa se čita iz `Win32_PerfRawData_PerfProc_Process` (CIM), jer korisnik bez administratorskih prava ne može da čita `TotalProcessorTime` servisa SQL Servera.
 
@@ -259,7 +272,7 @@ Opterećenje procesa se čita iz `Win32_PerfRawData_PerfProc_Process` (CIM), jer
 | `server` | putanja, PID, način zaustavljanja (`CloseMainWindow`, `Stop-Process` ili `exited-before-stop`), izlazni kôd, konfiguracija iz `appsettings.Stres.json` **bez konekcionog stringa**, fajlovi instrumentacije |
 | `database` | instanca, baza, backup, rezultat `RestoreBackup.sql` i `PrepareForMeasurement.sql`, broj prekršaja (samo `konkurentno`) |
 | `sqlServer` | `@@VERSION`, verzija i izdanje, PID, max server memory, MAXDOP, cost threshold for parallelism, broj procesora i memorija koje vidi SQL Server |
-| `machine` | naziv, operativni sistem, procesor, broj logičkih i fizičkih jezgara, RAM, plan napajanja |
+| `machine` | naziv, operativni sistem, procesor, broj logičkih i fizičkih jezgara, RAM, plan napajanja, slobodna fizička memorija neposredno pre pokretanja servera (`freeMemoryAtStartMB`) i najmanja tokom merenja, iz `sql-counters.csv` (`minFreeMemoryMB`), obe u MB |
 | `dotnetCounters`, `sqlCounters` | verzija i argumenti `dotnet-counters`, broj redova i greške petlje SQL brojača |
 | `files`, `warnings` | spisak fajlova i upozorenja |
 

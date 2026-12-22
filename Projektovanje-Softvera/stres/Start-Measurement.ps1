@@ -37,6 +37,9 @@ $SampleIntervalSec = 5
 $ServerStartTimeoutSec = 30
 $ServerCloseTimeoutSec = 30
 $CountersExitTimeoutSec = 15
+$MinFreeMemoryAtStartMB = 8192
+$MinFreeMemoryDuringRunMB = 2048
+$PlanCacheDropLimit = 0.2
 
 $serverProject = Join-Path $ProjectRoot 'Server\Server.csproj'
 $serverBin = Join-Path $ProjectRoot 'Server\bin\Release\net8.0-windows'
@@ -73,7 +76,7 @@ $sqlCountersLoop = {
 
     $columns = 'timestampUtc,batchRequests,batchRequestsPerSec,sqlCompilations,sqlCompilationsPerSec,sqlRecompilations,sqlRecompilationsPerSec,' +
         'adhocPlanCount,adhocPlanKB,preparedPlanCount,preparedPlanKB,procPlanCount,procPlanKB,sessionsTotal,sessionsActive,' +
-        'sqlServerCpuPercent,sqlServerWorkingSetB,serverCpuPercent,serverWorkingSetB'
+        'sqlServerCpuPercent,sqlServerWorkingSetB,serverCpuPercent,serverWorkingSetB,freeMemoryMB'
     $writer = New-Object System.IO.StreamWriter($CsvPath, $false, (New-Object System.Text.UTF8Encoding($false)))
     $writer.WriteLine($columns)
     $writer.Flush()
@@ -123,6 +126,9 @@ $sqlCountersLoop = {
                     }
                 }
 
+                $memory = Get-CimInstance -ClassName Win32_OperatingSystem -Property FreePhysicalMemory
+                $freeMemoryMB = [long][math]::Floor([double]$memory.FreePhysicalMemory / 1024)
+
                 $time = [datetime]$row['Vreme']
                 $seconds = 0.0
                 if ($null -ne $previous) { $seconds = ($time - [datetime]$previous['Vreme']).TotalSeconds }
@@ -148,7 +154,8 @@ $sqlCountersLoop = {
                     (Format-Value (Get-CpuPercent $sqlCpu $previousCpu[[int]$SqlServerPid])),
                     $(if ($null -ne $sqlCpu) { Format-Value $sqlCpu.WorkingSet } else { '' }),
                     (Format-Value (Get-CpuPercent $serverCpu $previousCpu[[int]$ServerPid])),
-                    $(if ($null -ne $serverCpu) { Format-Value $serverCpu.WorkingSet } else { '' })
+                    $(if ($null -ne $serverCpu) { Format-Value $serverCpu.WorkingSet } else { '' }),
+                    (Format-Value $freeMemoryMB)
                 )
                 $writer.WriteLine($values -join ',')
                 $writer.Flush()
@@ -205,6 +212,22 @@ function Get-PowerPlan {
     $match = [regex]::Match($output, '([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\s*\(([^)]*)\)')
     if (-not $match.Success) { return [pscustomobject]@{ guid = $null; name = $output.Trim() } }
     return [pscustomobject]@{ guid = $match.Groups[1].Value.ToLowerInvariant(); name = $match.Groups[2].Value }
+}
+
+function Get-FreeMemoryMB {
+    $memory = Get-CimInstance -ClassName Win32_OperatingSystem -Property FreePhysicalMemory
+    return [long][math]::Floor([double]$memory.FreePhysicalMemory / 1024)
+}
+
+function Test-PlanCacheDrop {
+    param([object[]]$Rows, [double]$Limit)
+    $previous = $null
+    foreach ($row in $Rows) {
+        $current = [double]$row.adhocPlanCount
+        if ($null -ne $previous -and $previous -gt 0 -and ($previous - $current) / $previous -gt $Limit) { return $true }
+        $previous = $current
+    }
+    return $false
 }
 
 function Test-PortListening {
@@ -419,6 +442,13 @@ FROM sys.dm_os_sys_info si;
         Write-Host "Instrumentation:Enabled = false u $serverSettingsPath (privremeno; Server/appsettings.Stres.json se ne menja)."
     }
 
+    Write-Step 'Slobodna fizička memorija'
+    $freeMemoryAtStartMB = Get-FreeMemoryMB
+    Write-Host "Slobodno pre pokretanja servera: $freeMemoryAtStartMB MB"
+    if ($freeMemoryAtStartMB -lt $MinFreeMemoryAtStartMB) {
+        Add-Warning "Pre pokretanja servera slobodno je $freeMemoryAtStartMB MB fizičke memorije, manje od $MinFreeMemoryAtStartMB MB. Zatvori programe ili restartuj računar pre merenja."
+    }
+
     Write-Step 'Pokretanje Servera (--stres --start)'
     $instrumentationBefore = @()
     if (Test-Path -LiteralPath $instrumentationFolder) {
@@ -564,6 +594,16 @@ FROM sys.dm_os_sys_info si;
     $loop = $null
     Write-Host "SQL brojači: $($sync.Samples) redova."
 
+    $sqlCounterRows = @(Import-Csv -LiteralPath $sqlCountersCsv)
+    $minFreeMemoryMB = [long]($sqlCounterRows | ForEach-Object { [long]$_.freeMemoryMB } | Measure-Object -Minimum).Minimum
+    Write-Host "Najmanja slobodna fizička memorija tokom merenja: $minFreeMemoryMB MB"
+    if ($minFreeMemoryMB -lt $MinFreeMemoryDuringRunMB) {
+        Add-Warning "Slobodna fizička memorija je tokom merenja pala na $minFreeMemoryMB MB, manje od $MinFreeMemoryDuringRunMB MB. Ponovi merenje."
+    }
+    if (Test-PlanCacheDrop -Rows $sqlCounterRows -Limit $PlanCacheDropLimit) {
+        Add-Warning 'SQL Server je tokom merenja brisao keš planova; proveri slobodnu memoriju i ponovi merenje.'
+    }
+
     Write-Step 'QueryStoreExport.sql'
     $queryStoreExport = Invoke-SqlScript -Instance $SqlInstance -Path (Join-Path $SqlScriptsFolder 'QueryStoreExport.sql') -Quiet
     Export-DataTablesCsv -Tables $queryStoreExport.Tables -Path (Join-Path $workFolder 'query-store.csv')
@@ -699,6 +739,8 @@ FROM sys.dm_os_sys_info si;
             ramB          = [long]$computer.TotalPhysicalMemory
             ramGB         = [math]::Round([double]$computer.TotalPhysicalMemory / 1GB, 1)
             powerPlan     = $powerPlan
+            freeMemoryAtStartMB = $freeMemoryAtStartMB
+            minFreeMemoryMB     = $minFreeMemoryMB
         }
         dotnetCounters    = [ordered]@{
             path       = $countersExe
